@@ -1,0 +1,8 @@
+# Streamlit Cloud 배포용 의존성 (앱 실행에 필요한 최소 목록)
+streamlit
+pandas
+httpx
+pydantic
+langchain
+langchain-openai
+python-dotenv

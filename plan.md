@@ -82,6 +82,20 @@ Pydantic 스키마로 추출한다. 동일 스키마로 **OpenAI 직접 호출 �
   정상 반환됨(`429` 해소). 다음: Cell 5(LangChain) 실행 확인 → Cell 6(비교) 작성.
 - **[11:00]** Cell 5(LangChain 버전)·Cell 6(두 버전 비교)까지 실행 완료 → 노트북 6셀 골격 완성.
   `README.md` 작성(개요·스키마·두 버전 비교·실행법·Provider 전환). 다음: Git 커밋 + 개인 레포 푸시.
+- **[11:30]** 기본 과제 완료 후 고도화 착수 — **Steam 리뷰 API 연동**으로 실데이터 분석.
+  파이프라인: 한글 게임명 입력 → [SO] LLM 번역(영문 검색어) → SearchApps로 appid → appreviews
+  API로 긍정 10·부정 10 수집 → [SO] 각 리뷰 분석 → pandas 집계(감정·카테고리 분포, Steam
+  `voted_up` vs LLM 판정 일치율). 스키마 `category`를 게임용으로 교체하기로 결정.
+- **[11:45]** 스키마 `category`를 게임용으로 교체(게임성/그래픽/최적화·성능/사운드/스토리/가격/운영(서버·핵)/기타).
+  노트북 Cell 7(한글→영문 번역, LangChain SO)·Cell 8(SearchApps appid 조회) 작성·실행.
+- **[12:10]** Cell 9(리뷰 수집)·Cell 10(일괄 분석) 작성. 분석 대상 게임을 PUBG로 결정.
+- **[12:40]** 출력 방식 단순화: 긍정/부정 분리·`steam_label`·일치율 비교를 걷어내고 **리뷰 10건 단일 표**로 변경
+  (Cell 8~10 + pandas 표). `pandas` 의존성 추가(`uv add pandas`).
+- **[13:10]** 서비스화 착수 — **Streamlit + Streamlit Community Cloud** 방향 결정(무료 공개 URL, 도메인 불필요).
+  핵심 로직을 `steam_analyzer.py` 모듈로 추출, `app.py`(웹 UI) 작성. `uv add streamlit`, `uv run streamlit run app.py`로 로컬 구동 확인.
+- **[13:30]** `fetch_reviews`를 cursor 페이지네이션으로 개선(짧은 리뷰 필터로 8건만 잡히던 문제 → 10건 보장).
+  UI: 카테고리 차트 제거, 감정 분포를 가로 막대(`horizontal=True`)로 변경.
+- **[13:41]** plan.md 진행 로그를 현재까지 일괄 정리(이후로는 단계별 즉시 기록).
 
 ## 학습 내용
 
@@ -94,3 +108,16 @@ Pydantic 스키마로 추출한다. 동일 스키마로 **OpenAI 직접 호출 �
 - LangChain `with_structured_output`은 네비게이션+파싱을 모두 내부 처리하고 객체만 반환 → 간편하지만
   메타데이터는 기본 숨김(`include_raw=True`로 노출 가능).
 - 요약: OpenAI 직접=저수준(제어·정보 많고 손이 감), LangChain=고수준(간편하나 추상화에 가려짐).
+
+### Steam 리뷰 API는 키 불필요
+
+- `store.steampowered.com/appreviews/<appid>`·`steamcommunity.com/actions/SearchApps/<q>`는 **인증 없는 공개 API**.
+  상점·커뮤니티가 내부적으로 쓰는 공개 데이터라 키가 없음.
+- 반면 계정 데이터를 다루는 공식 Web API(`api.steampowered.com`)는 발급 키(`?key=`)가 필요.
+- 우리 프로젝트에 필요한 키는 OpenAI 하나뿐. 단, 공개라도 과도한 호출은 일시 차단될 수 있음.
+
+### Streamlit은 import한 모듈을 핫리로드 안 함
+
+- "Rerun"/자동 리로드는 `app.py`만 다시 실행. `import`한 모듈(`steam_analyzer.py`)은 캐시돼서 변경이 안 먹음.
+- 모듈을 고치면 **서버 완전 재시작**(Ctrl+C → 재실행) 필요. (Jupyter 커널 재시작과 같은 개념)
+- 호스팅과 도메인은 별개: Streamlit Cloud는 무료 호스팅+`*.streamlit.app` 무료 주소 제공 → 도메인 구매 불필요(브랜딩 시에만 선택).
